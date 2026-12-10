@@ -1,5 +1,9 @@
 # libmuslim-kt
 
+[![Maven Central](https://img.shields.io/maven-central/v/org.muslimtify.libmuslim/prayertimes)](https://central.sonatype.com/artifact/org.muslimtify.libmuslim/prayertimes)
+[![CI](https://github.com/muslimtify-org/libmuslim-kt/actions/workflows/ci.yml/badge.svg)](https://github.com/muslimtify-org/libmuslim-kt/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 Kotlin bindings for libmuslim's `prayertimes.h` on Android. The C is compiled by the NDK into the AAR, so there is nothing to download at run time. minSdk is 26.
 
 ## Installation
