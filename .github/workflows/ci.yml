@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install the NDK and CMake
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null || true
+          "$sdkmanager" --install "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
+
+      - name: Unit tests and release AAR
+        run: ./gradlew :prayertimes:testDebugUnitTest :prayertimes:assembleRelease
+
+      # Composite builds match on project.group, which the publish plugin does
+      # not set. This resolves the published coordinate from a source checkout,
+      # so a group that drifts from GROUP fails here rather than for users.
+      - name: includeBuild consumer resolves the published coordinate
+        run: |
+          consumer="$RUNNER_TEMP/consumer"
+          mkdir -p "$consumer/app"
+          cat > "$consumer/settings.gradle.kts" <<KTS
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          includeBuild("$GITHUB_WORKSPACE")
+          include(":app")
+          KTS
+          echo 'plugins { id("com.android.library") version "9.4.1" apply false }' > "$consumer/build.gradle.kts"
+          cat > "$consumer/app/build.gradle.kts" <<'KTS'
+          plugins { id("com.android.library") }
+          android { namespace = "consumer"; compileSdk = 36; defaultConfig { minSdk = 26 } }
+          dependencies { implementation("org.muslimtify.libmuslim:prayertimes") }
+          KTS
+          ./gradlew -p "$consumer" :app:assembleDebug
