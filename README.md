@@ -4,9 +4,26 @@ Kotlin bindings for libmuslim's `prayertimes.h` on Android. The C is compiled by
 
 ## Installation
 
-There is no published artifact yet. Either include the module from a checkout with `includeBuild`, or copy the `prayertimes` module into your project.
+The library is on Maven Central:
 
-With `includeBuild`, the consumer project needs these two lines, each shown with the file it belongs in.
+```kotlin
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+// build.gradle.kts of your module
+dependencies {
+    implementation("org.muslimtify.libmuslim:prayertimes:0.1.0")
+}
+```
+
+The AAR already contains the compiled C for arm64-v8a, armeabi-v7a, x86 and x86_64, so apps need no NDK.
+
+To build from a checkout instead, include it and depend on the same coordinate without a version:
 
 ```kotlin
 // settings.gradle.kts
@@ -14,11 +31,11 @@ includeBuild("path/to/libmuslim-kt")
 
 // build.gradle.kts of your module
 dependencies {
-    implementation("libmuslim-kt:prayertimes")
+    implementation("org.muslimtify.libmuslim:prayertimes")
 }
 ```
 
-The build compiles C, so the Android NDK 28.2.13676358 and CMake 3.22.1 must be installed through the SDK Manager.
+A source build compiles the C, so the Android NDK 28.2.13676358 and CMake 3.22.1 must be installed through the SDK Manager.
 
 ## Usage
 
@@ -105,6 +122,23 @@ From `PrayerTimesTest`, `an hour at or above 24 rolls onto the next day` and `an
 The unit tests run the C on the host, so they need `cmake`, a C compiler and a JDK.
 
 `tools/oracle.c` compiles the vendored `prayertimes.h` on the host and prints the reference values the tests quote. Rerun it to regenerate the expected values after a header bump.
+
+## Releasing
+
+Releases go to Maven Central from a version tag. The tag uploads a signed deployment to the Central Portal, and nothing is public until a maintainer presses Publish there, because a Central release can never be deleted.
+
+One-time setup:
+
+1. Create an account at central.sonatype.com and add the namespace `org.muslimtify`. The Portal verifies it with a DNS TXT record on muslimtify.org.
+2. Generate a user token in the Portal.
+3. Create a GPG key and upload its public key to keys.openpgp.org.
+4. Add four repository secrets on GitHub: `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` from the user token, `SIGNING_KEY` with the output of `gpg --armor --export-secret-keys <key id>`, and `SIGNING_KEY_PASSWORD` with its passphrase.
+
+Each release:
+
+1. Set `VERSION_NAME` in `gradle.properties` and the version in this README, and commit.
+2. Tag the commit `v` followed by that version, for example `v0.1.0`, and push the tag. The workflow refuses a tag that does not match `VERSION_NAME`.
+3. When the Release workflow passes, open Deployments in the Central Portal, check the files, and press Publish.
 
 ## License
 
